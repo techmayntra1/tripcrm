@@ -88,12 +88,12 @@
                                     {{ $deduction->expense->expense_number }}
                                 </a>
                             </td>
-                            <td class="text-end text-success">{{ formatMoney($deduction->deduction_amount) }}</td>
+                            <td class="text-end text-success">{{ formatMoney($deduction->deduction_amount, 0, $staff) }}</td>
                         </tr>
                         @endforeach
                         <tr class="table-success">
                             <td colspan="2"><strong>Total Recovered</strong></td>
-                            <td class="text-end"><strong>{{ formatMoney($advance->total_deducted) }}</strong></td>
+                            <td class="text-end"><strong>{{ formatMoney($advance->total_deducted, 0, $staff) }}</strong></td>
                         </tr>
                     </tbody>
                 </table>
@@ -115,15 +115,15 @@
                 <table class="table table-sm">
                     <tr>
                         <td>Total Advance</td>
-                        <td class="text-end"><strong>{{ formatMoney($advance->amount) }}</strong></td>
+                        <td class="text-end"><strong>{{ formatMoney($advance->amount, 0, $staff) }}</strong></td>
                     </tr>
                     <tr>
                         <td>Recovered</td>
-                        <td class="text-end text-success">{{ formatMoney($advance->total_deducted) }}</td>
+                        <td class="text-end text-success">{{ formatMoney($advance->total_deducted, 0, $staff) }}</td>
                     </tr>
                     <tr class="table-warning">
                         <td><strong>Remaining</strong></td>
-                        <td class="text-end"><strong class="text-warning">{{ formatMoney($advance->remaining_amount) }}</strong></td>
+                        <td class="text-end"><strong class="text-warning">{{ formatMoney($advance->remaining_amount, 0, $staff) }}</strong></td>
                     </tr>
                 </table>
 

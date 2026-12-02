@@ -15,7 +15,7 @@
             </div>
             <div>
                 Salary Payments - {{ $staff->name }}
-                <div class="page-title-subheading">{{ $staff->position_name }} | Monthly Salary: {{ formatMoney($staff->salary_amount) }}</div>
+                <div class="page-title-subheading">{{ $staff->position_name }} | Monthly Salary: {{ formatMoney($staff->salary_amount, 0, $staff) }}</div>
             </div>
         </div>
         <div class="page-title-actions">
@@ -58,11 +58,14 @@
                             <td>{{ $loop->iteration }}</td>
                             <td>{{ formatDate($payment->expense_date) }}</td>
                             <td><span class="desc-truncate">{{ $payment->description ?? '-' }}</span></td>
-                            <td class="text-end text-success"><strong>{{ formatMoney($payment->grand_total) }}</strong></td>
+                            <td class="text-end text-success"><strong>{{ formatMoney($payment->grand_total, 0, $staff) }}</strong></td>
                             <td>
                                 <div class="d-flex gap-1">
                                 <a href="{{ route('admin.staff.salary-payments.show', [$staff, $payment]) }}" class="btn btn-sm btn-outline-info" title="Details">
                                     <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ route('admin.staff.salary-payments.slip', [$staff, $payment]) }}" class="btn btn-sm btn-outline-success" title="Download Salary Slip">
+                                    <i class="bi bi-download"></i>
                                 </a>
                                 <a href="{{ route('admin.staff.salary-payments.edit', [$staff, $payment]) }}" class="btn btn-sm btn-outline-primary" title="Edit">
                                     <i class="bi bi-pencil"></i>
@@ -113,12 +116,12 @@
                         <tr>
                             <td>{{ $loop->iteration }}</td>
                             <td>{{ formatDate($advance->advance_date) }}</td>
-                            <td class="text-end">{{ formatMoney($advance->amount) }}</td>
+                            <td class="text-end">{{ formatMoney($advance->amount, 0, $staff) }}</td>
                             <td class="text-end">
                                 @if($advance->remaining_amount > 0)
-                                    <span class="text-warning">{{ formatMoney($advance->remaining_amount) }}</span>
+                                    <span class="text-warning">{{ formatMoney($advance->remaining_amount, 0, $staff) }}</span>
                                 @else
-                                    <span class="text-success">{{ formatMoney(0) }}</span>
+                                    <span class="text-success">{{ formatMoney(0, 0, $staff) }}</span>
                                 @endif
                             </td>
                             <td>

@@ -16,6 +16,9 @@
             <a href="{{ route('admin.staff.salary-payments.index', $staff) }}" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1"></i> Back
             </a>
+            <a href="{{ route('admin.staff.salary-payments.slip', [$staff, $payment]) }}" class="btn btn-primary">
+                <i class="bi bi-download me-1"></i> Download Salary Slip
+            </a>
         </div>
     </div>
 </div>
@@ -80,32 +83,32 @@
                         @foreach($additions as $item)
                         <tr>
                             <td>{{ $item['description'] }}</td>
-                            <td class="text-end text-success">+ {{ formatMoney($item['amount']) }}</td>
+                            <td class="text-end text-success">+ {{ formatMoney($item['amount'], 0, $staff) }}</td>
                         </tr>
                         @endforeach
 
                         <tr class="table-secondary">
                             <td><strong>Gross Salary</strong></td>
-                            <td class="text-end"><strong>{{ formatMoney($grossTotal) }}</strong></td>
+                            <td class="text-end"><strong>{{ formatMoney($grossTotal, 0, $staff) }}</strong></td>
                         </tr>
 
                         @foreach($deductions as $item)
                         <tr>
                             <td>{{ $item['description'] }}</td>
-                            <td class="text-end text-danger">- {{ formatMoney($item['amount']) }}</td>
+                            <td class="text-end text-danger">- {{ formatMoney($item['amount'], 0, $staff) }}</td>
                         </tr>
                         @endforeach
 
                         @if($totalDeductions > 0)
                         <tr class="table-warning">
                             <td><strong>Total Deductions</strong></td>
-                            <td class="text-end text-danger"><strong>- {{ formatMoney($totalDeductions) }}</strong></td>
+                            <td class="text-end text-danger"><strong>- {{ formatMoney($totalDeductions, 0, $staff) }}</strong></td>
                         </tr>
                         @endif
 
                         <tr class="table-success">
                             <td><strong>Net Amount Paid</strong></td>
-                            <td class="text-end"><strong>{{ formatMoney($payment->grand_total) }}</strong></td>
+                            <td class="text-end"><strong>{{ formatMoney($payment->grand_total, 0, $staff) }}</strong></td>
                         </tr>
                     </tbody>
                 </table>
@@ -125,7 +128,7 @@
                 <i class="bi bi-check-circle me-2"></i> Payment Summary
             </div>
             <div class="card-body text-center">
-                <h2 class="text-success mb-1">{{ formatMoney($payment->grand_total) }}</h2>
+                <h2 class="text-success mb-1">{{ formatMoney($payment->grand_total, 0, $staff) }}</h2>
                 <p class="text-muted mb-0">Net Amount Paid</p>
             </div>
         </div>

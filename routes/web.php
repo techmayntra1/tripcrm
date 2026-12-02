@@ -255,6 +255,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('/staff/{staff}/salary', [StaffController::class, 'salary'])->name('staff.salary');
         Route::get('/staff/{staff}/salary-payments', [SalaryPaymentController::class, 'index'])->name('staff.salary-payments.index');
         Route::get('/staff/{staff}/salary-payments/{payment}', [SalaryPaymentController::class, 'show'])->name('staff.salary-payments.show')->where('payment', '[0-9]+');
+        Route::get('/staff/{staff}/salary-payments/{payment}/slip', [SalaryPaymentController::class, 'downloadSlip'])->name('staff.salary-payments.slip')->where('payment', '[0-9]+');
         Route::get('/staff/{staff}/advances/{advance}', [SalaryPaymentController::class, 'showAdvance'])->name('staff.advances.show')->where('advance', '[0-9]+');
     });
     Route::middleware(['permission:staff,create'])->group(function () {

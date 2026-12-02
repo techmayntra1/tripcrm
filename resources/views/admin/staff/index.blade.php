@@ -94,7 +94,7 @@
                             </td>
                             <td><span class="badge bg-primary">{{ $staff->position_name }}</span></td>
                             <td>{{ $staff->mobile }}</td>
-                            <td>{{ formatMoney($staff->salary_amount) }}<small class="text-muted">/mo</small></td>
+                            <td>{{ formatMoney($staff->salary_amount, 0, $staff) }}<small class="text-muted">/mo</small></td>
                             <td>{{ $staff->joining_date ? formatDate($staff->joining_date) : '-' }}</td>
                             <td>
                                 <div class="btn-group-actions">

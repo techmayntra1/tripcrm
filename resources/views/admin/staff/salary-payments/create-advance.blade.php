@@ -66,7 +66,7 @@
                         </div>
                         <div class="col-md-6" id="bank_section">
                             <label class="form-label">Bank Account <span class="text-danger">*</span></label>
-                            <select name="bank_id" id="bank_id" class="form-select js-currency-source" data-currency-default="₹" required>
+                            <select name="bank_id" id="bank_id" class="form-select js-currency-source" data-currency-default="{{ currencySymbol($staff) }}" required>
                                 <option value="">Select Bank Account</option>
                                 @foreach($banks as $bank)
                                 <option value="{{ $bank->id }}" data-currency="{{ $bank->currency_symbol }}" {{ old('bank_id') == $bank->id ? 'selected' : '' }}>{{ $bank->bank_name }} - {{ $bank->account_number }}</option>
@@ -108,12 +108,12 @@
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Monthly Salary</span>
-                        <span>{{ formatMoney($staff->salary_amount) }}</span>
+                        <span>{{ formatMoney($staff->salary_amount, 0, $staff) }}</span>
                     </div>
                     <hr>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Current Pending Advance</span>
-                        <strong class="text-warning">{{ formatMoney($staff->total_pending_advance) }}</strong>
+                        <strong class="text-warning">{{ formatMoney($staff->total_pending_advance, 0, $staff) }}</strong>
                     </div>
                 </div>
             </div>

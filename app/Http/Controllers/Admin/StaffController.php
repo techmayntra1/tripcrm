@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\Expense;
 use App\Models\Staff;
 use App\Models\StaffPosition;
@@ -14,7 +15,7 @@ class StaffController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Staff::with('position');
+        $query = Staff::with(['position', 'company']);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -45,7 +46,7 @@ class StaffController extends Controller
 
     public function trashed(Request $request)
     {
-        $query = Staff::with('position')->onlyTrashed();
+        $query = Staff::with(['position', 'company'])->onlyTrashed();
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -75,12 +76,14 @@ class StaffController extends Controller
     public function create()
     {
         $positions = StaffPosition::active()->ordered()->get();
-        return view('admin.staff.create', compact('positions'));
+        $companies = Company::orderBy('name')->get();
+        return view('admin.staff.create', compact('positions', 'companies'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'company_id' => 'required|exists:companies,id',
             'name' => 'required|string|max:30',
             'mobile' => 'required|string|size:10',
             'email' => 'nullable|email|max:100',
@@ -99,6 +102,7 @@ class StaffController extends Controller
             'aadhar_front' => 'required|image|mimes:jpg,jpeg,png|max:2048',
             'aadhar_back' => 'required|image|mimes:jpg,jpeg,png|max:2048',
         ], [
+            'company_id.required' => 'Please select a company.',
             'salary_amount.min' => 'Salary amount cannot be 0.',
             'salary_amount.max' => 'Salary amount is too high.',
             'overtime_rate.max' => 'Overtime rate is too high.',
@@ -130,7 +134,7 @@ class StaffController extends Controller
 
     public function show(Staff $staff)
     {
-        $staff->load('position');
+        $staff->load(['position', 'company']);
         $salaryRecords = Expense::where('expense_type', 'salary')
             ->where('staff_id', $staff->id)
             ->orderBy('expense_date', 'desc')
@@ -156,12 +160,14 @@ class StaffController extends Controller
     public function edit(Staff $staff)
     {
         $positions = StaffPosition::active()->ordered()->get();
-        return view('admin.staff.edit', compact('staff', 'positions'));
+        $companies = Company::orderBy('name')->get();
+        return view('admin.staff.edit', compact('staff', 'positions', 'companies'));
     }
 
     public function update(Request $request, Staff $staff)
     {
         $rules = [
+            'company_id' => 'required|exists:companies,id',
             'name' => 'required|string|max:30',
             'mobile' => 'required|string|size:10',
             'email' => 'nullable|email|max:100',
@@ -190,6 +196,7 @@ class StaffController extends Controller
         }
 
         $validated = $request->validate($rules, [
+            'company_id.required' => 'Please select a company.',
             'salary_amount.min' => 'Salary amount cannot be 0.',
             'salary_amount.max' => 'Salary amount is too high.',
             'overtime_rate.max' => 'Overtime rate is too high.',

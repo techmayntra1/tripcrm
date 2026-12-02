@@ -36,7 +36,7 @@
                     <div class="widget-subheading">This Year</div>
                 </div>
                 <div class="widget-content-right">
-                    <div class="widget-numbers text-white"><span>{{ formatMoney($totalPaidThisYear, true) }}</span></div>
+                    <div class="widget-numbers text-white"><span>{{ formatMoney($totalPaidThisYear, 0, $staff) }}</span></div>
                 </div>
             </div>
         </div>
@@ -49,7 +49,7 @@
                     <div class="widget-subheading">{{ ucfirst($staff->salary_type) }}</div>
                 </div>
                 <div class="widget-content-right">
-                    <div class="widget-numbers text-white"><span>{{ formatMoney($staff->salary_amount, true) }}</span></div>
+                    <div class="widget-numbers text-white"><span>{{ formatMoney($staff->salary_amount, 0, $staff) }}</span></div>
                 </div>
             </div>
         </div>
@@ -62,7 +62,7 @@
                     <div class="widget-subheading">Per Hour</div>
                 </div>
                 <div class="widget-content-right">
-                    <div class="widget-numbers text-white"><span>{{ formatMoney($staff->overtime_rate, true) }}</span></div>
+                    <div class="widget-numbers text-white"><span>{{ formatMoney($staff->overtime_rate, 0, $staff) }}</span></div>
                 </div>
             </div>
         </div>
@@ -104,7 +104,7 @@
                             <tr>
                                 <td>{{ formatDate($record->expense_date) }}</td>
                                 <td>{{ $record->description }}</td>
-                                <td class="text-success"><strong>{{ formatMoney($record->grand_total) }}</strong></td>
+                                <td class="text-success"><strong>{{ formatMoney($record->grand_total, 0, $staff) }}</strong></td>
                                 <td>{{ ucfirst(str_replace('_', ' ', $record->payment_mode ?? 'cash')) }}</td>
                                 <td><span class="badge bg-success">Paid</span></td>
                                 <td>
@@ -133,7 +133,7 @@
                         <tfoot>
                             <tr>
                                 <td colspan="2"><strong>Total</strong></td>
-                                <td class="text-success"><strong>{{ formatMoney($salaryRecords->sum('grand_total')) }}</strong></td>
+                                <td class="text-success"><strong>{{ formatMoney($salaryRecords->sum('grand_total'), 0, $staff) }}</strong></td>
                                 <td colspan="3"></td>
                             </tr>
                         </tfoot>

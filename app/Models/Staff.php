@@ -13,6 +13,7 @@ class Staff extends Model
     protected $table = 'staff';
 
     protected $fillable = [
+        'company_id',
         'name',
         'mobile',
         'email',
@@ -43,6 +44,12 @@ class Staff extends Model
     public function trips(): HasMany
     {
         return $this->hasMany(Trip::class, 'assigned_staff_id');
+    }
+
+    /** The company the staff member works for; its country sets the salary currency. */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
     }
 
     public function position(): BelongsTo

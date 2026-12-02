@@ -61,7 +61,7 @@
                     <div class="row mb-3" id="bank_section">
                         <div class="col-md-6">
                             <label class="form-label">Bank Account <span class="text-danger">*</span></label>
-                            <select name="bank_id" id="bank_id" class="form-select js-currency-source" data-currency-default="₹" required>
+                            <select name="bank_id" id="bank_id" class="form-select js-currency-source" data-currency-default="{{ currencySymbol($staff) }}" required>
                                 <option value="">Select Bank Account</option>
                                 @foreach($banks as $bank)
                                 <option value="{{ $bank->id }}" data-currency="{{ $bank->currency_symbol }}" {{ old('bank_id') == $bank->id ? 'selected' : '' }}>{{ $bank->bank_name }} - {{ $bank->account_number }}</option>
@@ -80,7 +80,7 @@
                             <label class="form-label">Base Salary <span class="text-danger">*</span></label>
                             <input type="number" name="base_salary" id="base_salary" class="form-control" value="{{ old('base_salary', $staff->salary_amount) }}" step="1" min="0" max="999999999" required inputmode="numeric">
                             <div class="invalid-feedback">Please enter base salary</div>
-                            <small class="text-muted">Monthly: {{ formatMoney($staff->salary_amount) }}</small>
+                            <small class="text-muted">Monthly: {{ formatMoney($staff->salary_amount, 0, $staff) }}</small>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Overtime</label>
@@ -100,7 +100,7 @@
                             <label class="form-label">Advance Deduction</label>
                             <input type="number" name="advance_deduction" id="advance_deduction" class="form-control" value="{{ old('advance_deduction') }}" placeholder="0" step="1" min="0" max="{{ $totalPendingAdvance }}" inputmode="numeric">
                             @if($totalPendingAdvance > 0)
-                            <small class="text-warning">Pending advance: {{ formatMoney($totalPendingAdvance) }}</small>
+                            <small class="text-warning">Pending advance: {{ formatMoney($totalPendingAdvance, 0, $staff) }}</small>
                             @else
                             <small class="text-muted">No pending advance</small>
                             @endif
@@ -129,27 +129,27 @@
                         <tbody>
                             <tr>
                                 <td>Base Salary</td>
-                                <td class="text-end" id="summary_base">{{ formatMoney($staff->salary_amount) }}</td>
+                                <td class="text-end" id="summary_base">{{ formatMoney($staff->salary_amount, 0, $staff) }}</td>
                             </tr>
                             <tr>
                                 <td>Overtime</td>
-                                <td class="text-end" id="summary_overtime">{{ formatMoney(0) }}</td>
+                                <td class="text-end" id="summary_overtime">{{ formatMoney(0, 0, $staff) }}</td>
                             </tr>
                             <tr>
                                 <td>Bonus</td>
-                                <td class="text-end" id="summary_bonus">{{ formatMoney(0) }}</td>
+                                <td class="text-end" id="summary_bonus">{{ formatMoney(0, 0, $staff) }}</td>
                             </tr>
                             <tr class="table-secondary">
                                 <td><strong>Gross Salary</strong></td>
-                                <td class="text-end"><strong id="summary_gross">{{ formatMoney($staff->salary_amount) }}</strong></td>
+                                <td class="text-end"><strong id="summary_gross">{{ formatMoney($staff->salary_amount, 0, $staff) }}</strong></td>
                             </tr>
                             <tr>
                                 <td>Advance Deduction</td>
-                                <td class="text-end text-danger" id="summary_advance">- {{ formatMoney(0) }}</td>
+                                <td class="text-end text-danger" id="summary_advance">- {{ formatMoney(0, 0, $staff) }}</td>
                             </tr>
                             <tr class="table-success">
                                 <td><strong>Net Payable</strong></td>
-                                <td class="text-end"><strong id="summary_net">{{ formatMoney($staff->salary_amount) }}</strong></td>
+                                <td class="text-end"><strong id="summary_net">{{ formatMoney($staff->salary_amount, 0, $staff) }}</strong></td>
                             </tr>
                         </tbody>
                     </table>
@@ -178,12 +178,12 @@
                             @foreach($pendingAdvances as $advance)
                             <tr>
                                 <td>{{ formatDate($advance->advance_date) }}</td>
-                                <td class="text-end text-warning">{{ formatMoney($advance->remaining_amount) }}</td>
+                                <td class="text-end text-warning">{{ formatMoney($advance->remaining_amount, 0, $staff) }}</td>
                             </tr>
                             @endforeach
                             <tr class="table-warning">
                                 <td><strong>Total</strong></td>
-                                <td class="text-end"><strong>{{ formatMoney($totalPendingAdvance) }}</strong></td>
+                                <td class="text-end"><strong>{{ formatMoney($totalPendingAdvance, 0, $staff) }}</strong></td>
                             </tr>
                         </tbody>
                     </table>
@@ -238,9 +238,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const pendingAdvance = {{ $totalPendingAdvance }};
 
     function formatMoney(amount) {
-        return new Intl.NumberFormat('en-IN', {
+        return new Intl.NumberFormat('{{ resolveCountry($staff) === 'uae' ? 'en-AE' : 'en-IN' }}', {
             style: 'currency',
-            currency: 'INR',
+            currency: '{{ currencyCode($staff) }}',
             minimumFractionDigits: 0,
             maximumFractionDigits: 0
         }).format(amount);

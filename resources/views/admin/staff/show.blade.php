@@ -44,6 +44,9 @@
                 </div>
                 <h4 class="mb-1">{{ $staff->name }}</h4>
                 <span class="badge bg-primary mb-2">{{ $staff->position_name }}</span>
+                @if($staff->company)
+                <p class="text-muted mb-0"><i class="bi bi-building me-1"></i> {{ $staff->company->name }}</p>
+                @endif
                 <p class="text-muted mb-0"><i class="bi bi-telephone me-1"></i> {{ $staff->mobile }}</p>
                 @if($staff->email)
                 <p class="text-muted mb-0"><i class="bi bi-envelope me-1"></i> {{ $staff->email }}</p>
@@ -55,7 +58,7 @@
                 @else
                     <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> Active</span>
                 @endif
-                <h4 class="text-success mb-0">{{ formatMoney($staff->salary_amount) }}<small class="text-muted">/month</small></h4>
+                <h4 class="text-success mb-0">{{ formatMoney($staff->salary_amount, 0, $staff) }}<small class="text-muted">/month</small></h4>
             </div>
         </div>
         <div class="main-card mb-3 card">
@@ -122,7 +125,7 @@
                                 @endif
                             </td>
                             <td>{{ $record->description }}</td>
-                            <td class="text-end"><strong>{{ formatMoney($record->grand_total) }}</strong></td>
+                            <td class="text-end"><strong>{{ formatMoney($record->grand_total, 0, $staff) }}</strong></td>
                         </tr>
                         @empty
                         <tr>

@@ -104,6 +104,23 @@
                                 @enderror
                             </div>
                         </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="company_id" class="form-label">Company <span class="text-danger">*</span></label>
+                                <select class="form-select js-currency-source @error('company_id') is-invalid @enderror" id="company_id" name="company_id" data-currency-default="₹" required>
+                                    <option value="">Select Company</option>
+                                    @foreach($companies as $company)
+                                        <option value="{{ $company->id }}" data-currency="{{ $company->currency_symbol }}" {{ old('company_id', $staff->company_id) == $company->id ? 'selected' : '' }}>{{ $company->name }} ({{ $company->currency_code }})</option>
+                                    @endforeach
+                                </select>
+                                @error('company_id')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @else
+                                    <div class="invalid-feedback">Please select a company</div>
+                                @enderror
+                                <small class="text-muted">Salary and salary slips use this company's currency.</small>
+                            </div>
+                        </div>
                     </div>
                     <div class="mb-0">
                         <label for="address" class="form-label">Address</label>
@@ -123,7 +140,7 @@
                             <div class="mb-0">
                                 <label for="salary_amount" class="form-label">Monthly Salary <span class="text-danger">*</span></label>
                                 <div class="input-group has-validation">
-                                    <span class="input-group-text">₹</span>
+                                    <span class="input-group-text js-currency-symbol">₹</span>
                                     <input type="number" class="form-control @error('salary_amount') is-invalid @enderror" id="salary_amount" name="salary_amount" value="{{ old('salary_amount', intval($staff->salary_amount)) }}" min="1" max="999999999" step="1" required inputmode="numeric">
                                     <span class="input-group-text">/month</span>
                                     @error('salary_amount')
@@ -189,7 +206,7 @@
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Monthly Salary:</span>
-                        <strong class="text-success">{{ formatMoney($staff->salary_amount) }}</strong>
+                        <strong class="text-success">{{ formatMoney($staff->salary_amount, 0, $staff) }}</strong>
                     </div>
                     <div class="d-flex justify-content-between">
                         <span>Status:</span>

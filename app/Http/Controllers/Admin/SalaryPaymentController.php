@@ -10,6 +10,7 @@ use App\Models\PaymentMode;
 use App\Models\SalaryAdvance;
 use App\Models\SalaryAdvanceDeduction;
 use App\Models\Staff;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +20,7 @@ class SalaryPaymentController extends Controller
     {
         $perPage = $request->input('per_page', 20);
 
-        $query = Expense::with(['staff', 'paymentMode', 'bank'])
+        $query = Expense::with(['staff.company', 'paymentMode', 'bank'])
             ->where('expense_type', 'salary')
             ->whereNotNull('staff_id');
 
@@ -37,16 +38,21 @@ class SalaryPaymentController extends Controller
 
         $staffList = Staff::orderBy('name')->get();
 
-        $totalPaidThisYear = Expense::where('expense_type', 'salary')
+        // Staff are paid in their company's currency, so totals are kept per currency (INR / AED).
+        $paidThisYear = Expense::with('staff.company')
+            ->where('expense_type', 'salary')
             ->whereNotNull('staff_id')
             ->whereYear('expense_date', now()->year)
-            ->sum('grand_total');
+            ->get(['id', 'staff_id', 'expense_date', 'grand_total']);
 
-        $totalPaidThisMonth = Expense::where('expense_type', 'salary')
-            ->whereNotNull('staff_id')
-            ->whereMonth('expense_date', now()->month)
-            ->whereYear('expense_date', now()->year)
-            ->sum('grand_total');
+        $totalsByCountry = fn ($payments) => $payments
+            ->groupBy(fn ($p) => resolveCountry($p->staff))
+            ->map(fn ($group) => $group->sum('grand_total'));
+
+        $totalPaidThisYear = $totalsByCountry($paidThisYear);
+        $totalPaidThisMonth = $totalsByCountry(
+            $paidThisYear->filter(fn ($p) => $p->expense_date->month === now()->month)
+        );
 
         return view('admin.salary.index', compact(
             'salaryPayments',
@@ -60,16 +66,17 @@ class SalaryPaymentController extends Controller
     {
         $staffList = Staff::orderBy('name')->get();
         $paymentModes = PaymentMode::active()->get();
-        $banks = Bank::where('is_protected', false)->orderBy('bank_name')->get();
         $cashAccount = Bank::where('is_protected', true)->first();
 
         $staff = null;
+        $banks = collect();
         $pendingAdvances = collect();
         $totalPendingAdvance = 0;
 
         if ($request->filled('staff_id')) {
-            $staff = Staff::find($request->staff_id);
+            $staff = Staff::with('company')->find($request->staff_id);
             if ($staff) {
+                $banks = $this->banksFor($staff);
                 $pendingAdvances = $staff->activeAdvances()->get();
                 $totalPendingAdvance = $staff->total_pending_advance;
             }
@@ -119,7 +126,7 @@ class SalaryPaymentController extends Controller
 
     public function create(Staff $staff)
     {
-        $banks = Bank::where('is_protected', false)->orderBy('bank_name')->get();
+        $banks = $this->banksFor($staff);
         $cashAccount = Bank::where('is_protected', true)->first();
         $pendingAdvances = $staff->activeAdvances()->get();
         $totalPendingAdvance = $staff->total_pending_advance;
@@ -158,7 +165,7 @@ class SalaryPaymentController extends Controller
 
         $totalPendingAdvance = $staff->total_pending_advance;
         if ($advanceDeduction > $totalPendingAdvance) {
-            return back()->withErrors(['advance_deduction' => "Advance deduction cannot exceed pending advance of " . formatMoney($totalPendingAdvance, 2, Bank::find($validated['bank_id'] ?? null))])->withInput();
+            return back()->withErrors(['advance_deduction' => "Advance deduction cannot exceed pending advance of " . formatMoney($totalPendingAdvance, 2, $staff)])->withInput();
         }
 
         if ($isCash && empty($validated['bank_id'])) {
@@ -263,9 +270,49 @@ class SalaryPaymentController extends Controller
     public function show(Staff $staff, Expense $payment)
     {
         $payment->load('bank');
+        $staff->load('company');
         $items = json_decode($payment->items, true) ?? [];
 
         return view('admin.staff.salary-payments.show', compact('staff', 'payment', 'items'));
+    }
+
+    /**
+     * Salary slip PDF. Amounts are printed in the currency of the staff member's company.
+     */
+    public function downloadSlip(Staff $staff, Expense $payment)
+    {
+        if ($payment->staff_id !== $staff->id || $payment->expense_type !== 'salary') {
+            abort(404);
+        }
+
+        $staff->load(['company', 'position']);
+        $payment->load(['bank', 'paymentMode']);
+        $items = is_array($payment->items) ? $payment->items : (json_decode($payment->items, true) ?? []);
+        $company = $staff->company;
+
+        preparePdfFontCache(); // before loadView: dompdf reads its font cache on creation
+
+        $pdf = Pdf::loadView('admin.staff.salary-payments.slip-pdf', compact('staff', 'payment', 'items', 'company'))
+            ->setPaper('a4', 'portrait')
+            ->setOptions([
+                'defaultFont' => 'DejaVu Sans',
+                'isRemoteEnabled' => true,
+                'isHtml5ParserEnabled' => true,
+                'isFontSubsettingEnabled' => true,
+            ], true);
+
+        $filename = safeFilename('Salary-Slip-' . $staff->name . '-' . $payment->expense_date->format('M-Y'), 'Salary-Slip');
+
+        return $pdf->download($filename . '.pdf');
+    }
+
+    /** Bank accounts in the same country (currency) as the staff member's company. */
+    private function banksFor(Staff $staff)
+    {
+        return Bank::where('is_protected', false)
+            ->when($staff->company, fn ($q) => $q->forCountry($staff->company->country))
+            ->orderBy('bank_name')
+            ->get();
     }
 
     public function edit(Staff $staff, Expense $payment)
@@ -274,7 +321,7 @@ class SalaryPaymentController extends Controller
             abort(404);
         }
 
-        $banks = Bank::where('is_protected', false)->orderBy('bank_name')->get();
+        $banks = $this->banksFor($staff);
         $cashAccount = Bank::where('is_protected', true)->first();
         $paymentModes = PaymentMode::active()->get();
 
@@ -335,7 +382,7 @@ class SalaryPaymentController extends Controller
         if ($advanceDeduction > $totalPendingAdvance) {
             // Re-apply the previously recovered deductions so we don't lose state
             $this->reapplyAdvanceDeductions($staff, $existingRecovered, $payment->id);
-            return back()->withErrors(['advance_deduction' => "Advance deduction cannot exceed pending advance of " . formatMoney($totalPendingAdvance, 2, Bank::find($validated['bank_id'] ?? null))])->withInput();
+            return back()->withErrors(['advance_deduction' => "Advance deduction cannot exceed pending advance of " . formatMoney($totalPendingAdvance, 2, $staff)])->withInput();
         }
 
         if ($isCash && empty($validated['bank_id'])) {
@@ -446,7 +493,7 @@ class SalaryPaymentController extends Controller
 
     public function createAdvance(Staff $staff)
     {
-        $banks = Bank::where('is_protected', false)->orderBy('bank_name')->get();
+        $banks = $this->banksFor($staff);
         $cashAccount = Bank::where('is_protected', true)->first();
         $paymentModes = PaymentMode::active()->get();
 

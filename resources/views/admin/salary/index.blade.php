@@ -31,7 +31,7 @@
         <div class="card mb-3 bg-midnight-bloom text-white text-center" style="border-radius:14px;overflow:hidden;">
             <div class="card-body py-3">
                 <div class="text-uppercase fw-bold mb-1" style="letter-spacing:.5px;">Paid This Month</div>
-                <div class="fs-3 fw-bold">{{ formatMoney($totalPaidThisMonth) }}</div>
+                <div class="fs-3 fw-bold">{{ $totalPaidThisMonth->isEmpty() ? formatMoney(0) : $totalPaidThisMonth->map(fn ($amount, $country) => formatMoney($amount, 0, $country))->implode(' + ') }}</div>
             </div>
         </div>
     </div>
@@ -39,7 +39,7 @@
         <div class="card mb-3 bg-plum-plate text-white text-center" style="border-radius:14px;overflow:hidden;">
             <div class="card-body py-3">
                 <div class="text-uppercase fw-bold mb-1" style="letter-spacing:.5px;">Paid This Year</div>
-                <div class="fs-3 fw-bold">{{ formatMoney($totalPaidThisYear) }}</div>
+                <div class="fs-3 fw-bold">{{ $totalPaidThisYear->isEmpty() ? formatMoney(0) : $totalPaidThisYear->map(fn ($amount, $country) => formatMoney($amount, 0, $country))->implode(' + ') }}</div>
             </div>
         </div>
     </div>
@@ -89,12 +89,17 @@
                     </td>
                     <td><span class="desc-truncate">{{ $payment->description ?? '-' }}</span></td>
                     <td>{{ $payment->paymentMode->name ?? '-' }}</td>
-                    <td class="text-end">{{ formatMoney($payment->grand_total) }}</td>
+                    <td class="text-end">{{ formatMoney($payment->grand_total, 0, $payment->staff) }}</td>
                     <td class="text-end">
                         @if($payment->staff)
                         <a href="{{ route('admin.staff.salary-payments.show', [$payment->staff, $payment]) }}" class="btn btn-sm btn-outline-primary">
                             <i class="bi bi-eye"></i>
                         </a>
+                        @unless(str_contains($payment->description ?? '', 'Advance'))
+                        <a href="{{ route('admin.staff.salary-payments.slip', [$payment->staff, $payment]) }}" class="btn btn-sm btn-outline-success" title="Download Salary Slip">
+                            <i class="bi bi-download"></i>
+                        </a>
+                        @endunless
                         @endif
                     </td>
                 </tr>
